@@ -101,5 +101,7 @@ public class BackpackInventoryContainer implements Container {
 
     @Override
     public void sortContainer() {
+        net.minecraft.core.player.inventory.InventorySorter.sortInventory(this.contents);
+        setChanged();
     }
 }

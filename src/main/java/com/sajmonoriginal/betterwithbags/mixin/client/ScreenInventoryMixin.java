@@ -121,9 +121,16 @@ public abstract class ScreenInventoryMixin extends ScreenContainerAbstract {
             this.drawTexturedModalRect(guiLeft + 174, panelY + 13, 174, 13, 36, 26);
         }
 
-        String tierName = this.bwb$currentTier.getName();
-        tierName = tierName.substring(0, 1).toUpperCase() + tierName.substring(1);
-        this.font.drawString(tierName + " Backpack", guiLeft + 8, panelY + EXTENSION_OVERLAP + 4, 0xFFFFFF);
+        net.minecraft.core.item.ItemStack wornStack = ItemBackpack.getWornBackpackStack(this.mc.thePlayer);
+        String title;
+        if (wornStack != null) {
+            title = wornStack.getDisplayName();
+        } else {
+            String tierName = this.bwb$currentTier.getName();
+            tierName = tierName.substring(0, 1).toUpperCase() + tierName.substring(1);
+            title = tierName + " Backpack";
+        }
+        this.font.drawString(title, guiLeft + 8, panelY + EXTENSION_OVERLAP + 4, 0xFFFFFF);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }

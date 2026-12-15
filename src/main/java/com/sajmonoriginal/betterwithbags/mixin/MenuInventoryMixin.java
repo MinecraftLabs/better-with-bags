@@ -175,7 +175,9 @@ public abstract class MenuInventoryMixin implements BackpackMenuCapable {
         if (slotIndex >= 9 && slotIndex <= 44 && button != 1) {
             if (button == 2 && slot.getItemStack() != null
                 && slot.getItemStack().getItem() instanceof IArmorItem) {
-                return;
+                if (!(slot.getItemStack().getItem() instanceof ItemBackpack) || this.inventory.armorInventory[2] == null) {
+                    return;
+                }
             }
             List<Integer> targets = new ArrayList<>();
             for (int i = 0; i < capacity; i++) {

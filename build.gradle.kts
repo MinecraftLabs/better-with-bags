@@ -49,6 +49,10 @@ lwjgl {
     implementation(Preset.MINIMAL_OPENGL)
 }
 
+configurations.all {
+    exclude(group = "legacy-lwjgl3")
+}
+
 dependencies {
     minecraft("::${libs.versions.bta.get()}")
 

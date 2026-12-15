@@ -118,5 +118,8 @@ public class WornBackpackContainer implements Container {
 
     @Override
     public void sortContainer() {
+        refresh();
+        net.minecraft.core.player.inventory.InventorySorter.sortInventory(this.contents);
+        setChanged();
     }
 }

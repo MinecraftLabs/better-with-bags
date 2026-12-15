@@ -48,9 +48,16 @@ public class ScreenBackpack extends ScreenContainerAbstract {
 
     @Override
     public void drawGuiContainerForegroundLayer() {
-        String tierName = container.getTier().name().substring(0, 1) + container.getTier().name().substring(1).toLowerCase();
-        this.font.drawString(tierName + " Backpack", 8, 6, 0xFFFFFF);
-        this.font.drawString("Inventory", 8, this.ySize - 96 + 2, 0x404040);
+        ItemStack stack = container.getBackpackStack();
+        String title;
+        if (stack != null) {
+            title = stack.getDisplayName();
+        } else {
+            String tierName = container.getTier().name().substring(0, 1) + container.getTier().name().substring(1).toLowerCase();
+            title = tierName + " Backpack";
+        }
+        this.font.drawString(title, 8, 6, 0xFFFFFF);
+        this.font.drawString(net.minecraft.core.lang.I18n.getInstance().translateKey("gui.betterwithbags.panel.inventory"), 8, this.ySize - 96 + 2, 0x404040);
     }
 
     @Override

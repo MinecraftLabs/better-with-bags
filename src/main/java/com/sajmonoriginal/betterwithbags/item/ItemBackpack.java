@@ -75,21 +75,10 @@ public class ItemBackpack extends Item implements IArmorItem {
         if (te instanceof TileEntityBackpack) {
             TileEntityBackpack backpackTE = (TileEntityBackpack) te;
             backpackTE.setTier(this.tier);
-
-            ItemStack[] contents = getBackpackContents(itemstack);
-            if (contents != null) {
-                for (int i = 0; i < contents.length; i++) {
-                    backpackTE.setItem(i, contents[i]);
-                }
-            }
-
-            ItemStack attachment = getAttachment(itemstack);
-            if (attachment != null) {
-                backpackTE.setAttachment(attachment);
-            }
+            backpackTE.loadFromItem(itemstack);
         }
 
-        itemstack.stackSize--;
+        itemstack.consumeItem(player);
         return true;
     }
 
@@ -176,6 +165,34 @@ public class ItemBackpack extends Item implements IArmorItem {
         }
 
         tag.put("BackpackInventory", itemList);
+    }
+
+    public static void transferContents(ItemStack from, ItemStack to) {
+        if (from == null || to == null) {
+            return;
+        }
+        to.setData(new CompoundTag(from.getData()));
+        ItemStack[] source = getBackpackContents(from);
+        if (source == null || !(to.getItem() instanceof ItemBackpack)) {
+            return;
+        }
+
+        ItemStack[] contents = new ItemStack[((ItemBackpack) to.getItem()).getCapacity()];
+        java.util.List<ItemStack> overflow = new java.util.ArrayList<>();
+        for (int i = 0; i < source.length; i++) {
+            if (source[i] == null) continue;
+            if (i < contents.length) {
+                contents[i] = source[i];
+            } else {
+                overflow.add(source[i]);
+            }
+        }
+        for (int i = 0; i < contents.length && !overflow.isEmpty(); i++) {
+            if (contents[i] == null) {
+                contents[i] = overflow.remove(0);
+            }
+        }
+        setBackpackContents(to, contents);
     }
 
     public static void setBackpackSlot(ItemStack backpackStack, int slot, ItemStack item) {

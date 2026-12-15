@@ -65,8 +65,14 @@ public class BlockLogicBackpack extends BlockLogic {
         if (!(te instanceof TileEntityBackpack)) {
             return false;
         }
+        if (player.distanceToSqr(x + 0.5, y + 0.5, z + 0.5) > 64.0) {
+            return false;
+        }
 
         TileEntityBackpack backpackTE = (TileEntityBackpack) te;
+        if (backpackTE.getTier() != this.tier) {
+            backpackTE.setTier(this.tier);
+        }
 
         if (player.isSneaking()) {
             if (!world.isClientSide) {
@@ -82,7 +88,7 @@ public class BlockLogicBackpack extends BlockLogic {
     }
 
     private void pickUpBackpack(World world, int x, int y, int z, Player player, TileEntityBackpack backpackTE) {
-        ItemStack backpackItem = createItemFromTileEntity(backpackTE);
+        ItemStack backpackItem = backpackTE.takeAsItem();
         world.setBlockWithNotify(x, y, z, 0);
         player.inventory.insertItem(backpackItem, false);
         if (backpackItem.stackSize > 0) {
@@ -92,27 +98,23 @@ public class BlockLogicBackpack extends BlockLogic {
             ((world.rand.nextFloat() - world.rand.nextFloat()) * 0.7f + 1.0f) * 2.0f);
     }
 
-    private ItemStack createItemFromTileEntity(TileEntityBackpack backpackTE) {
-        BackpackTier tier = backpackTE.getTier();
-        ItemStack stack = new ItemStack(BackpackItems.getItemForTier(tier));
-
-        ItemStack[] contents = new ItemStack[backpackTE.getContainerSize()];
-        for (int i = 0; i < contents.length; i++) {
-            contents[i] = backpackTE.getItem(i);
-        }
-        ItemBackpack.setBackpackContents(stack, contents);
-
-        if (backpackTE.hasAttachment()) {
-            ItemBackpack.setAttachment(stack, backpackTE.getAttachment());
-        }
-
-        return stack;
-    }
-
     @Override
     public ItemStack[] getBreakResult(World world, EnumDropCause cause, int x, int y, int z, int meta, TileEntity tileEntity) {
+        if (cause == EnumDropCause.PICK_BLOCK) {
+            return new ItemStack[]{new ItemStack(BackpackItems.getItemForTier(this.tier))};
+        }
+        if (tileEntity == null && world != null) {
+            tileEntity = world.getTileEntity(x, y, z);
+        }
         if (tileEntity instanceof TileEntityBackpack) {
-            return new ItemStack[]{createItemFromTileEntity((TileEntityBackpack) tileEntity)};
+            TileEntityBackpack backpackTE = (TileEntityBackpack) tileEntity;
+            if (backpackTE.isTaken()) {
+                return null;
+            }
+            if (backpackTE.getTier() != this.tier) {
+                backpackTE.setTier(this.tier);
+            }
+            return new ItemStack[]{backpackTE.takeAsItem()};
         }
         return new ItemStack[]{new ItemStack(BackpackItems.getItemForTier(this.tier))};
     }

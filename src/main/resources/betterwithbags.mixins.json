@@ -8,6 +8,7 @@
 	"mixins": [
 		"EntityItemMixin",
 		"InventoryPlayerMixin",
+		"MenuAbstractMixin",
 		"MenuInventoryMixin",
 		"PlayerMixin",
 		"PlayerMixinBagScreens",
@@ -20,9 +21,11 @@
 		"client.MobRendererPlayerArmorMixin",
 		"client.PacketHandlerClientMixinBackpack",
 		"client.PlayerLocalMixinBagScreens",
+		"client.RecipePageCraftingMixin",
 		"client.ScreenContainerAbstractMixin",
 		"client.ScreenInventoryMixin",
-		"client.ScreenInventoryCreativeMixin"
+		"client.ScreenInventoryCreativeMixin",
+		"client.TooltipElementMixin"
 	],
 	"server": [
 		"server.PlayerServerMixinBagScreens"

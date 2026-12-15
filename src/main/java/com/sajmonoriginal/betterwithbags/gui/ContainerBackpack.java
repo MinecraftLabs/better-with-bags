@@ -21,6 +21,8 @@ public class ContainerBackpack extends MenuAbstract {
     private final BackpackInventoryContainer backpackContainer;
     private final ContainerInventory playerInventory;
     private final int heldSlotIndex;
+    private final int heldMenuSlot;
+    private final boolean hasAttachmentSlot;
 
     public ContainerBackpack(ContainerInventory playerInventory, ItemStack backpackStack) {
         this.playerInventory = playerInventory;
@@ -40,10 +42,10 @@ public class ContainerBackpack extends MenuAbstract {
             }
         }
 
-        boolean supportsAttachment = tier == BackpackTier.LARGE || 
-                                      tier == BackpackTier.REINFORCED || 
-                                      tier == BackpackTier.NETHER;
-        if (supportsAttachment) {
+        this.hasAttachmentSlot = tier == BackpackTier.LARGE ||
+                                 tier == BackpackTier.REINFORCED ||
+                                 tier == BackpackTier.NETHER;
+        if (this.hasAttachmentSlot) {
             this.addSlot(new SlotAttachment(playerInventory, heldSlotIndex, 178, 18));
         }
 
@@ -58,6 +60,36 @@ public class ContainerBackpack extends MenuAbstract {
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(playerInventory, col, 8 + col * 18, hotbarY));
         }
+
+        Slot heldSlot = this.getSlotFor(playerInventory, heldSlotIndex);
+        this.heldMenuSlot = heldSlot != null ? heldSlot.index : -1;
+    }
+
+    public ItemStack getBackpackStack() {
+        return playerInventory.mainInventory[heldSlotIndex];
+    }
+
+    @Override
+    public ItemStack clicked(InventoryAction action, int[] args, Player player) {
+        if (args != null && args.length > 0 && touchesHeldBackpack(action, args)) {
+            return null;
+        }
+        return super.clicked(action, args, player);
+    }
+
+    private boolean touchesHeldBackpack(InventoryAction action, int[] args) {
+        if (heldMenuSlot < 0) {
+            return false;
+        }
+        if (action == InventoryAction.DRAG_ITEMS_ALL || action == InventoryAction.DRAG_ITEMS_ONE
+            || action == InventoryAction.CREATIVE_DRAG || action == InventoryAction.PICKUP_SIMILAR) {
+            return false;
+        }
+        if (args[0] == heldMenuSlot) {
+            return true;
+        }
+        return action == InventoryAction.HOTBAR_ITEM_SWAP && args.length > 1
+            && args[1] >= 1 && args[1] <= 9 && getHotbarSlotId(args[1]) == heldMenuSlot;
     }
 
     public int getRows() {
@@ -70,44 +102,52 @@ public class ContainerBackpack extends MenuAbstract {
 
     @Override
     public List<Integer> getMoveSlots(InventoryAction action, Slot slot, int target, Player player) {
-        int attachmentSlot = capacity;
-        int playerStart = capacity + 1;
+        int playerStart = hasAttachmentSlot ? capacity + 1 : capacity;
         if (slot.index < capacity) {
             return this.getSlots(slot.index, 1, false);
         }
-        if (slot.index == attachmentSlot) {
-            return this.getSlots(attachmentSlot, 1, false);
+        if (hasAttachmentSlot && slot.index == capacity) {
+            return this.getSlots(capacity, 1, false);
         }
         if (action == InventoryAction.MOVE_ALL) {
+            List<Integer> list;
             if (slot.index >= playerStart && slot.index < playerStart + 27) {
-                return this.getSlots(playerStart, 27, false);
+                list = this.getSlots(playerStart, 27, false);
+            } else if (slot.index >= playerStart + 27) {
+                list = this.getSlots(playerStart + 27, 9, false);
+            } else {
+                list = this.getSlots(slot.index, 1, false);
             }
-            if (slot.index >= playerStart + 27) {
-                return this.getSlots(playerStart + 27, 9, false);
-            }
+            list.remove(Integer.valueOf(heldMenuSlot));
+            return list;
+        }
+        if (slot.index == heldMenuSlot) {
+            return Collections.emptyList();
         }
         return this.getSlots(slot.index, 1, false);
     }
 
     @Override
     public List<Integer> getTargetSlots(InventoryAction action, Slot slot, int target, Player player) {
-        int attachmentSlot = capacity;
-        int playerStart = capacity + 1;
+        int playerStart = hasAttachmentSlot ? capacity + 1 : capacity;
         if (slot.index < capacity) {
             return this.getSlots(playerStart, 36, false);
         }
-        if (slot.index == attachmentSlot) {
+        if (hasAttachmentSlot && slot.index == capacity) {
             return this.getSlots(playerStart, 36, false);
         }
         if (slot.index >= playerStart) {
+            if (slot.index == heldMenuSlot) {
+                return Collections.emptyList();
+            }
             ItemStack stack = slot.getItemStack();
             if (stack != null && stack.getItem() instanceof ItemBackpack) {
                 return Collections.emptyList();
             }
-            if (stack != null && stack.getItem() instanceof com.sajmonoriginal.betterwithbags.item.ItemBedroll) {
-                Slot attSlot = this.getSlot(attachmentSlot);
+            if (hasAttachmentSlot && stack != null && stack.getItem() instanceof com.sajmonoriginal.betterwithbags.item.ItemBedroll) {
+                Slot attSlot = this.getSlot(capacity);
                 if (attSlot != null && attSlot.mayPlace(stack) && !attSlot.hasItem()) {
-                    return this.getSlots(attachmentSlot, 1, false);
+                    return this.getSlots(capacity, 1, false);
                 }
             }
             return this.getSlots(0, capacity, false);

@@ -28,3 +28,8 @@ tile.betterwithbags.backpack.block.nether.name=Placed Nether Explorer's Pack
 tile.betterwithbags.backpack.block.nether.desc=A placed fire-resistant nether pack. 27 storage slots.
 tile.betterwithbags.bedroll.name=Placed Bedroll
 tile.betterwithbags.bedroll.desc=A placed bedroll. Sleep without setting spawn.
+
+gui.betterwithbags.panel.inventory=Inventory
+tooltip.betterwithbags.contents=%d/%d slots occupied
+tooltip.betterwithbags.empty=Empty
+tooltip.betterwithbags.bedroll_attached=Bedroll attached

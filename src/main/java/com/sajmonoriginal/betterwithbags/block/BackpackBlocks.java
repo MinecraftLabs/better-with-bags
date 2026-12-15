@@ -4,6 +4,7 @@ import com.sajmonoriginal.betterwithbags.BetterWithBagsMod;
 import com.sajmonoriginal.betterwithbags.item.BackpackTier;
 import net.minecraft.core.block.Block;
 import net.minecraft.core.block.entity.TileEntityDispatcher;
+import net.minecraft.core.block.tag.BlockTags;
 import net.minecraft.core.sound.BlockSounds;
 import net.minecraft.core.util.collection.NamespaceID;
 import turniplabs.halplibe.helper.BlockBuilder;
@@ -29,6 +30,7 @@ public class BackpackBlocks {
             .setTileEntity(TileEntityBedroll::new)
             .setUseInternalLight()
             .setLightOpacity(0)
+            .setTags(BlockTags.NOT_IN_CREATIVE_MENU)
             .build("bedroll", id++, BlockLogicBedroll::new);
 
         BACKPACK_BLOCK_MEDIUM = buildBackpackBlock("backpack_block_medium", id++, BackpackTier.MEDIUM);
@@ -55,6 +57,7 @@ public class BackpackBlocks {
             .setTileEntity(TileEntityBackpack::new)
             .setUseInternalLight()
             .setLightOpacity(0)
+            .setTags(BlockTags.NOT_IN_CREATIVE_MENU)
             .build(key, id, block -> new BlockLogicBackpack(block, tier));
     }
 

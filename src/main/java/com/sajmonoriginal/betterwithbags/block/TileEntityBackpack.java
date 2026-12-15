@@ -2,20 +2,27 @@ package com.sajmonoriginal.betterwithbags.block;
 
 import com.mojang.nbt.tags.CompoundTag;
 import com.mojang.nbt.tags.ListTag;
+import com.sajmonoriginal.betterwithbags.item.BackpackItems;
 import com.sajmonoriginal.betterwithbags.item.BackpackTier;
+import com.sajmonoriginal.betterwithbags.item.ItemBackpack;
 import net.minecraft.core.block.entity.TileEntity;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.ItemStack;
 import net.minecraft.core.net.packet.Packet;
 import net.minecraft.core.net.packet.PacketTileEntityData;
+import net.minecraft.core.player.inventory.InventorySorter;
 import net.minecraft.core.player.inventory.container.Container;
 import net.minecraft.core.world.World;
+
+import java.util.Arrays;
 
 public class TileEntityBackpack extends TileEntity implements Container {
 
     private ItemStack[] contents;
     private BackpackTier tier;
     private ItemStack attachment;
+    private CompoundTag itemData = new CompoundTag();
+    private boolean taken = false;
 
     public TileEntityBackpack() {
         this.tier = BackpackTier.SMALL;
@@ -105,11 +112,60 @@ public class TileEntityBackpack extends TileEntity implements Container {
         if (worldObj.getTileEntity(x, y, z) != this) {
             return false;
         }
-        return player.distanceTo(x + 0.5, y + 0.5, z + 0.5) <= 64.0;
+        return player.distanceToSqr(x + 0.5, y + 0.5, z + 0.5) <= 64.0;
+    }
+
+    public boolean isTaken() {
+        return taken;
+    }
+
+    public boolean isEmpty() {
+        if (attachment != null) return false;
+        for (ItemStack stack : contents) {
+            if (stack != null) return false;
+        }
+        return true;
+    }
+
+    public ItemStack createDisplayStack() {
+        ItemStack stack = new ItemStack(BackpackItems.getItemForTier(tier));
+        if (itemData != null && !itemData.getValues().isEmpty()) {
+            stack.setData(new CompoundTag(itemData));
+        }
+        return stack;
+    }
+
+    public void loadFromItem(ItemStack backpackStack) {
+        if (backpackStack == null) {
+            return;
+        }
+        ItemStack[] stored = ItemBackpack.getBackpackContents(backpackStack);
+        if (stored != null) {
+            System.arraycopy(stored, 0, contents, 0, Math.min(stored.length, contents.length));
+        }
+        this.attachment = ItemBackpack.getAttachment(backpackStack);
+        this.itemData = new CompoundTag(backpackStack.getData());
+        this.itemData.getValue().remove("BackpackInventory");
+        this.itemData.getValue().remove("Attachment");
+        setChanged();
+    }
+
+    public ItemStack takeAsItem() {
+        ItemStack stack = createDisplayStack();
+        ItemBackpack.setBackpackContents(stack, contents);
+        if (attachment != null) {
+            ItemBackpack.setAttachment(stack, attachment);
+        }
+        Arrays.fill(contents, null);
+        attachment = null;
+        taken = true;
+        return stack;
     }
 
     @Override
     public void sortContainer() {
+        InventorySorter.sortInventory(this.contents);
+        setChanged();
     }
 
     @Override
@@ -142,6 +198,8 @@ public class TileEntityBackpack extends TileEntity implements Container {
         if (tag.containsKey("Attachment")) {
             this.attachment = ItemStack.readItemStackFromNbt(tag.getCompound("Attachment"));
         }
+
+        this.itemData = tag.containsKey("ItemData") ? new CompoundTag(tag.getCompound("ItemData")) : new CompoundTag();
     }
 
     @Override
@@ -166,12 +224,17 @@ public class TileEntityBackpack extends TileEntity implements Container {
             attachment.writeToNBT(attachmentTag);
             tag.put("Attachment", attachmentTag);
         }
+
+        if (itemData != null && !itemData.getValues().isEmpty()) {
+            tag.put("ItemData", new CompoundTag(itemData));
+        }
     }
 
     @Override
     public void dropContents(World world, int x, int y, int z) {
-        // Contents are preserved in the dropped item, not scattered
-        // So we intentionally do nothing here
+        if (!taken && !isEmpty()) {
+            world.dropItem(x, y, z, takeAsItem());
+        }
     }
 
     @Override
